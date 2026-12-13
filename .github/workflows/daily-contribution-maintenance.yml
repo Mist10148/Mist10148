@@ -1,0 +1,58 @@
+name: Daily contribution maintenance
+
+on:
+  schedule:
+    - cron: "17 4 * * *"
+    - cron: "17 12 * * *"
+    - cron: "17 20 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-contribution-maintenance
+  cancel-in-progress: false
+
+jobs:
+  update-log:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out default branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Record daily automated maintenance
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          date -u '+%F' > .github/last-automated-maintenance.txt
+          git config user.name "Mist10148 (automated)"
+          git config user.email "74228226+Mist10148@users.noreply.github.com"
+          git add .github/last-automated-maintenance.txt
+
+          if git diff --cached --quiet; then
+            echo "Automated maintenance is already recorded for today."
+            exit 0
+          fi
+
+          git commit -m "chore: record automated contribution maintenance"
+          for attempt in 1 2 3; do
+            if git push origin "HEAD:${DEFAULT_BRANCH}"; then
+              exit 0
+            fi
+
+            if [ "$attempt" -lt 3 ]; then
+              echo "Push attempt ${attempt} failed; retrying."
+              sleep "$((attempt * 10))"
+              if git fetch origin "$DEFAULT_BRANCH"; then
+                git rebase "origin/${DEFAULT_BRANCH}" || exit 1
+              fi
+            fi
+          done
+
+          echo "Unable to push automated maintenance after 3 attempts." >&2
+          exit 1
