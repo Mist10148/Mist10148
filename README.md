@@ -11,6 +11,7 @@
 - Learning the fundamentals and exploring lots of different languages/frameworks along the way
 - I just like building (supposed to be my hobby lol)
 - I like hashbrowns and fries :)
+- Interested in making emerging technologies
 
 
 ### What I Build
