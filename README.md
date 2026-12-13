@@ -142,6 +142,22 @@
 ---
 
 
-<p align="center">
-  <img src="https://github-readme-streak-stats-eight.vercel.app/?user=Mist10148&theme=tokyonight&hide_border=true&date_format=%5BY.%5Dn.j&starting_year=2025" alt="GitHub Streak" />
-</p>
+## GitHub Stats
+
+<div align="center">
+  <a href="https://github.com/Mist10148">
+    <img width="49%" src="https://github-readme-stats.vercel.app/api?username=Mist10148&show_icons=true&include_all_commits=true&theme=tokyonight&hide_border=true&rank_icon=default&hide=commits" alt="GitHub contribution stats" />
+  </a>
+  <a href="https://github.com/Mist10148">
+    <img width="45%" src="https://github-readme-streak-stats-eight.vercel.app/?user=Mist10148&theme=tokyonight&hide_border=true&date_format=%5BY.%5Dn.j&starting_year=2025" alt="GitHub contribution streak" />
+  </a>
+</div>
+
+<div align="center">
+  <a href="https://github.com/Mist10148">
+    <img width="40%" src="https://github-readme-stats.vercel.app/api/top-langs/?username=Mist10148&layout=compact&theme=tokyonight&hide_border=true&card_width=467" alt="Most used programming languages" />
+  </a>
+  <a href="https://github.com/Mist10148">
+    <img width="49%" src="https://github-profile-summary-cards.vercel.app/api/cards/profile-details?username=Mist10148&theme=tokyonight" alt="GitHub contribution activity summary" />
+  </a>
+</div>
