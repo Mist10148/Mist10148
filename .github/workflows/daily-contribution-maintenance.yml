@@ -17,42 +17,82 @@ concurrency:
 jobs:
   update-log:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Check out default branch
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event.repository.default_branch }}
 
-      - name: Record daily automated maintenance
+      - name: Reconcile daily maintenance commits
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           set -euo pipefail
-          date -u '+%F' > .github/last-automated-maintenance.txt
+          : "${DEFAULT_BRANCH:?Default branch is unavailable}"
+          today=$(date -u '+%F')
+          log_file=.github/automated-maintenance.log
+          mkdir -p .github
+          touch "$log_file"
+
+          target_hash=$(printf '%s' "$today" | sha256sum | cut -c1-8)
+          target=$((2 + (0x${target_hash} % 4)))
+
           git config user.name "Mist10148 (automated)"
           git config user.email "74228226+Mist10148@users.noreply.github.com"
-          git add .github/last-automated-maintenance.txt
 
-          if git diff --cached --quiet; then
-            echo "Automated maintenance is already recorded for today."
-            exit 0
-          fi
+          count_today() {
+            awk -F'|' -v day="$today" '$1 == day { count++ } END { print count + 0 }' "$log_file"
+          }
 
-          git commit -m "chore: record automated contribution maintenance"
-          for attempt in 1 2 3; do
-            if git push origin "HEAD:${DEFAULT_BRANCH}"; then
-              exit 0
+          push_with_retries() {
+            for attempt in 1 2 3 4 5; do
+              if git push origin "HEAD:${DEFAULT_BRANCH}"; then
+                return 0
+              fi
+
+              if [ "$attempt" -eq 5 ]; then
+                break
+              fi
+
+              echo "Push attempt ${attempt} failed; retrying after refresh."
+              sleep "$((attempt * 5))"
+              if ! git fetch origin "$DEFAULT_BRANCH"; then
+                echo "Could not fetch the default branch before retrying." >&2
+                continue
+              fi
+
+              if git merge-base --is-ancestor HEAD "origin/${DEFAULT_BRANCH}"; then
+                echo "The commit is already present on the default branch."
+                return 0
+              fi
+
+              if ! git rebase "origin/${DEFAULT_BRANCH}"; then
+                git rebase --abort
+                echo "Could not rebase onto the latest default branch." >&2
+                return 1
+              fi
+            done
+
+            echo "Unable to push automated maintenance after 5 attempts." >&2
+            return 1
+          }
+
+          while true; do
+            count=$(count_today)
+            if [ "$count" -ge "$target" ]; then
+              echo "Today's maintenance target is complete (${count}/${target})."
+              break
             fi
 
-            if [ "$attempt" -lt 3 ]; then
-              echo "Push attempt ${attempt} failed; retrying."
-              sleep "$((attempt * 10))"
-              if git fetch origin "$DEFAULT_BRANCH"; then
-                git rebase "origin/${DEFAULT_BRANCH}" || exit 1
-              fi
+            sequence=$((count + 1))
+            printf '%s|%s|%s\n' "$today" "$sequence" "$target" >> "$log_file"
+            git add "$log_file"
+            git commit -m "chore: record automated maintenance ${sequence}/${target} for ${today}"
+
+            # Push each commit separately so the first successful push guarantees
+            # at least one contribution even if later commits cannot be published.
+            if ! push_with_retries; then
+              exit 1
             fi
           done
-
-          echo "Unable to push automated maintenance after 3 attempts." >&2
-          exit 1
