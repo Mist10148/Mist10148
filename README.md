@@ -176,3 +176,8 @@
     <img width="49%" src="https://github-profile-summary-cards.vercel.app/api/cards/profile-details?username=Mist10148&theme=tokyonight" alt="GitHub contribution activity summary" />
   </a>
 </div>
+
+---
+
+[![My 2026 GitHub Wrapped](https://git-wrapped.com/api/github/wrapped-card?username=Mist10148&theme=0)](https://git-wrapped.com/profiles/Mist10148)
+
